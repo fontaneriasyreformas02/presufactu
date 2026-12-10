@@ -682,11 +682,9 @@
     const unpaid = doc.type === "invoice" && ["issued", "overdue"].indexOf(Store.effectiveStatus(doc)) !== -1;
     const canConvert = doc.type === "quote" && ["draft", "sent", "accepted"].indexOf(doc.status) !== -1;
 
-    const savePdfBtn = PF.pdfFolderInfo().configured
-      ? '<button type="button" class="btn btn-soft" data-action="save-pdf" data-id="' + esc(doc.id) + '">' + icon("download") + " Guardar PDF</button>"
-      : "";
+    const folderReady = PF.pdfFolderInfo().configured;
     const leftButtons =
-      savePdfBtn +
+      '<button type="button" class="btn btn-soft" data-action="save-pdf" data-id="' + esc(doc.id) + '">' + icon("download") + (folderReady ? " Guardar PDF" : " Descargar PDF") + "</button>" +
       '<button type="button" class="btn" data-action="print-doc" data-id="' + esc(doc.id) + '">' + icon("print") + " Imprimir / PDF</button>" +
       '<button type="button" class="btn" data-action="duplicate-doc" data-id="' + esc(doc.id) + '">' + icon("copy") + " Duplicar</button>" +
       (canConvert ? '<button type="button" class="btn btn-soft" data-action="convert-doc" data-id="' + esc(doc.id) + '">' + icon("arrow-right") + " Facturar</button>" : "") +
@@ -873,11 +871,19 @@
     $("#print-root").innerHTML = paperHTML(doc);
     const prevTitle = document.title;
     document.title = pdfFileName(doc);
-    setTimeout(function () { window.print(); }, 80);
     window.addEventListener("afterprint", function restore() {
       document.title = prevTitle;
       window.removeEventListener("afterprint", restore);
     });
+    // Llamar a print() directamente (sin setTimeout) para conservar el
+    // gesto del usuario; en móviles/tablets un retardo hace que el
+    // navegador bloquee el diálogo de impresión.
+    try {
+      window.print();
+    } catch (err) {
+      document.title = prevTitle;
+      PF.toast("No se pudo abrir la impresión. Usa «Descargar PDF».", "error");
+    }
   }
 
   /* ========================= ACCIONES ========================= */

@@ -234,6 +234,22 @@
     return filename;
   }
 
+  /* Descarga directa del PDF (sin carpeta configurada). Útil en móviles/tablets
+     donde la API de carpetas no existe o window.print() falla. */
+  async function downloadPdf(doc) {
+    const blob = await renderPdfBlob(doc);
+    const filename = PF.pdfFileName(doc) + ".pdf";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    return filename;
+  }
+
   /* Guardado automático al crear o convertir documentos. Solo actúa si el
      permiso ya está concedido: nunca abre diálogos de permiso por su cuenta. */
   function autoSavePdf(doc) {
@@ -278,6 +294,7 @@
     removePdfFolder: removePdfFolder,
     setPdfAutoCreate: setPdfAutoCreate,
     savePdfToFolder: savePdfToFolder,
+    downloadPdf: downloadPdf,
     autoSavePdf: autoSavePdf,
     refreshPdfCard: refreshPdfCard
   });

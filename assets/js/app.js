@@ -127,14 +127,20 @@
           event.preventDefault();
           const doc = Store.getDocument(id);
           if (!doc) break;
+          const useFolder = PF.pdfFolderInfo().configured;
           const original = target.innerHTML;
           target.disabled = true;
           target.innerHTML = PF.icon("refresh") + " Generando…";
           try {
-            const name = await PF.savePdfToFolder(doc);
-            PF.toast("PDF guardado: " + name, "success");
+            if (useFolder) {
+              const name = await PF.savePdfToFolder(doc);
+              PF.toast("PDF guardado: " + name, "success");
+            } else {
+              const name = await PF.downloadPdf(doc);
+              PF.toast("PDF descargado: " + name, "success");
+            }
           } catch (err) {
-            PF.toast(err && err.message ? err.message : "No se pudo guardar el PDF.", "error");
+            PF.toast(err && err.message ? err.message : "No se pudo generar el PDF.", "error");
           } finally {
             target.disabled = false;
             target.innerHTML = original;
