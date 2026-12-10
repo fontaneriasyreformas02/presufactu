@@ -234,20 +234,78 @@
     return filename;
   }
 
-  /* Descarga directa del PDF (sin carpeta configurada). Útil en móviles/tablets
-     donde la API de carpetas no existe o window.print() falla. */
+  /* Descarga directa del PDF (sin carpeta configurada). En tablet/móvil se
+     muestra un diálogo con «Abrir PDF» y «Guardar», porque la descarga
+     silenciosa es difícil de localizar (va a la carpeta Descargas). */
   async function downloadPdf(doc) {
     const blob = await renderPdfBlob(doc);
     const filename = PF.pdfFileName(doc) + ".pdf";
-    const url = URL.createObjectURL(blob);
+    if (isTouchDevice()) {
+      showPdfDialog(blob, filename, doc);
+    } else {
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, filename);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    return filename;
+  }
+
+  /* ========================= DIÁLOGO EN TABLET/MÓVIL ========================= */
+
+  let lastObjectUrl = "";
+
+  function isTouchDevice() {
+    if (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches) return true;
+    return (navigator.maxTouchPoints || 0) > 1;
+  }
+
+  function revokeLast() {
+    if (!lastObjectUrl) return;
+    try { URL.revokeObjectURL(lastObjectUrl); } catch (err) { /* ignorar */ }
+    lastObjectUrl = "";
+  }
+
+  function triggerDownload(url, filename) {
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
+    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    return filename;
+  }
+
+  function showPdfDialog(blob, filename, doc) {
+    revokeLast();
+    const url = URL.createObjectURL(blob);
+    lastObjectUrl = url;
+    const overlay = PF.openModal({
+      title: "PDF listo",
+      subtitle: filename,
+      size: "sm",
+      content:
+        '<p class="confirm-text">El PDF de <strong>' + PF.esc(doc.number) + "</strong> se ha generado correctamente.</p>" +
+        '<p class="muted small">Pulsa <strong>«Abrir PDF»</strong> para verlo. Desde el visor puedes guardarlo (Compartir → Guardar en Archivos) o imprimirlo. Si lo guardas, aparecerá también en la carpeta <strong>Descargas</strong> del dispositivo.</p>',
+      footer:
+        '<button type="button" class="btn" data-close="1">Cerrar</button>' +
+        '<button type="button" class="btn" data-pdf-download="1">' + PF.icon("download") + " Guardar</button>" +
+        '<button type="button" class="btn btn-primary" data-pdf-open="1">' + PF.icon("external") + " Abrir PDF</button>",
+      onClose: revokeLast
+    });
+    const openBtn = overlay.querySelector("[data-pdf-open]");
+    const dlBtn = overlay.querySelector("[data-pdf-download]");
+    if (openBtn) {
+      openBtn.addEventListener("click", function () {
+        const win = window.open(url, "_blank");
+        if (!win) location.href = url;
+      });
+    }
+    if (dlBtn) {
+      dlBtn.addEventListener("click", function () {
+        triggerDownload(url, filename);
+        PF.toast("Guardado en Descargas: " + filename, "success");
+      });
+    }
   }
 
   /* Guardado automático al crear o convertir documentos. Solo actúa si el

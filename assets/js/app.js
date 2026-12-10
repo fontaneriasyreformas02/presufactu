@@ -137,7 +137,7 @@
               PF.toast("PDF guardado: " + name, "success");
             } else {
               const name = await PF.downloadPdf(doc);
-              PF.toast("PDF descargado: " + name, "success");
+              PF.toast("PDF listo: " + name, "success");
             }
           } catch (err) {
             PF.toast(err && err.message ? err.message : "No se pudo generar el PDF.", "error");
